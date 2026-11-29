@@ -4,6 +4,35 @@ using namespace System.Management.Automation
 using namespace Amazon.EC2.Model
 using namespace Worker369.AWS
 
+<#
+.SYNOPSIS
+This cmdlet prints out all rules in a Security Group.
+You can specify the Security Group using either the -TagName, -GroupName, or -TagName Parameter.
+If none of these three parameters are specified,
+this cmdlet uses the security group saved in the shell variable "DefaultSecurityGroup"
+
+.PARAMETER GroupId
+The -GroupId Parameter specifies the Security Group ID.
+See example 1.
+
+.PARAMETER GroupName
+The -GroupName Parameter specifies the Security Group Name.
+See example 2.
+
+.PARAMETER TagName
+The -TagName Parameter specifies the Security Group's Tag Name.
+See example 3.
+
+.EXAMPLE
+Show-SecurityGroupRule -GroupId sg-1234567890abcdef0
+
+.EXAMPLE
+Show-SecurityGroupRule -GroupName default
+
+.EXAMPLE
+Show-SecurityGroupRule -TagName example-*
+
+#>
 function Show-SecurityGroupRule
 {
     [CmdletBinding(DefaultParameterSetName = 'TagName')]
@@ -90,6 +119,7 @@ function Show-SecurityGroupRule
             )
             return
         }
+        # Use the default group ID saved in shell variable as the filter value
         $_filter_name  = 'group-id'
         $_filter_value = $_default_sg.GroupId
     } else {

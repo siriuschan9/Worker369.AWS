@@ -175,6 +175,8 @@ Export-ModuleMember -Alias @(
     'sg_default',                       # Set-DefaultSecurityGroup
     'sg_default?',                      # Get-DefaultSecurityGroup
     'sgr_show',                         # Show-SecuriryGroupRule
+    'sgr_expr',                         # Get-SecurityRuleRuleExpression
+    'sgr_add',                          # Add-SecurityGroupRule
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # SES

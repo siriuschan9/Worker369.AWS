@@ -3,7 +3,7 @@ using namespace Worker369.Utility
 
 <#
 .SYNOPSIS
-This cmdlet creates a new VPC. If Subnet attributes are specified, they will be applied to the new Subnet.
+This cmdlet creates a new Subnet. If Subnet attributes are specified, they will be applied to the new Subnet.
 To generate a cmdlet template, type: "Get-Help New-Subnet -Examples"
 
 .EXAMPLE

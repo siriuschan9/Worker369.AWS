@@ -1,3 +1,34 @@
+<#
+.SYNOPSIS
+This cmdlet creates a new Security Group.
+
+.PARAMETER VpcId
+The -VpcId Parameter specifies the Security Group's VPC ID. You must specify either -VpcId or -VpcName.
+See example 1.
+
+.PARAMETER VpcName
+The -VpcName Parameter specifies the Security Group's VPC Name. You must specify either -VpcId or -VpcName.
+See example 2.
+
+.PARAMETER Description
+The -Description Parameter specifies the Security Group's Description. This parameter is mandatory.
+
+.PARAMETER GroupName
+The -GroupName Parameter specifies the Security Group Name. This Parameeter is mandatory.
+
+.PARAMETER Name
+The -Name Parameter specifies the Security Group's Tag Name.
+If the -Tag Parameter also contains a "Name" key, it will be owritten with the -Name Parameter.
+
+.PARAMETER Tag
+The -Tag Parameter specifies a list of Tags to be added to the Security Group.
+If the -Tag Parameter contains a "Name" key and the -Name Parameter is also specified,
+it will be owritten with the -Name Parameter.
+
+.EXAMPLE
+Show-SecurityGroupRule -GroupName default
+
+#>
 function New-SecurityGroup
 {
     [Alias('sg_add')]
@@ -15,6 +46,7 @@ function New-SecurityGroup
         [string]
         $GroupName,
 
+        [Parameter(Mandatory)]
         [string]
         $Description,
 

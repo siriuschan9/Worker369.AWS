@@ -1,19 +1,43 @@
 $_cmd_lookup = @{
 
     GroupId = @(
-        'Rename-SecurityGroup', 'Remove-SecurityGroup', 'Clear-SecurityGroup', 'Resolve-SecurityGroup',
-        'Set-DefaultSecurityGroup',
-        'Show-SecurityGroupRule',
-        'Get-SecurityGroupRuleExpression'
+        'Clear-SecurityGroup',
+        'Remove-SecurityGroup',
+        'Rename-SecurityGroup',
+        'Resolve-SecurityGroup',
 
+        'Set-DefaultSecurityGroup',
+
+        'Add-SecurityGroupRule',
+        'Show-SecurityGroupRule',
+
+        'Get-SecurityGroupRuleExpression'
     )
     GroupName = @(
-        'Show-SecurityGroupRule', 'Resolve-SecurityGroup'
+        'Clear-SecurityGroup',
+        'Resolve-SecurityGroup',
+        'Rename-SecurityGroup',
+        'Resolve-SecurityGroup',
+
+        'Set-DefaultSecurityGroup',
+
+        'Add-SecurityGroupRule',
+        'Show-SecurityGroupRule',
+
+        'Get-SecurityGroupRuleExpression'
     )
     TagName = @(
-        'Rename-SecurityGroup', 'Remove-SecurityGroup', 'Clear-SecurityGroup', 'Resolve-SecurityGroup',
+        'Clear-SecurityGroup',
+        'Remove-SecurityGroup',
+        'Rename-SecurityGroup',
+        'Resolve-SecurityGroup',
+
         'Set-DefaultSecurityGroup',
-        'Show-SecurityGroupRule'
+
+        'Add-SecurityGroupRule',
+        'Show-SecurityGroupRule',
+
+        'Get-SecurityGroupRuleExpression'
     )
 }
 

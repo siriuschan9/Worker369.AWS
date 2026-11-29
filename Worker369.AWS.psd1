@@ -266,6 +266,8 @@ FunctionsToExport = @(
     'Get-DefaultSecurityGroup',         # sg_default?                   # What is the shell's current security group
     'Set-DefaultSecurityGroup',         # sg_default                    # Sets the shell's current security group
     'Show-SecurityGroupRule',           # sgr_show
+    'Get-SecurityGroupRuleExpression'   # sgr_expr
+    'Add-SecurityGroupRule',            # sgr_add
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # SES
