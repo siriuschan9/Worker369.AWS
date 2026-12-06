@@ -66,7 +66,8 @@ function Show-AcmCertificate
 
     $_select_definition = @{
         AssociatedResource = {
-            $_all_association = @($_cert_detail_lookup[$_.CertificateArn]) + @($_api_domain_lookup)
+            $_all_association =
+                @($_cert_detail_lookup[$_.CertificateArn].InUseBy) + @($_api_domain_lookup[$_.CertificateArn])
             $_all_association ?? $_dash
         }
         CertificateId = {
