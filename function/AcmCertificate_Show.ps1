@@ -1,10 +1,10 @@
 function Show-AcmCertificate
 {
     [CmdletBinding()]
-    [Alias('cert_show')]
+    [Alias('acm_cert_show')]
     param (
         [Parameter(Position = 0)]
-        [ValidateSet('Association', 'Expiry', 'General', 'Validation')]
+        [ValidateSet('Association', 'Expiry', 'General', 'Validation', 'X509')]
         [string]
         $View = 'General',
 
@@ -17,7 +17,7 @@ function Show-AcmCertificate
 
         [Int[]]
         $Exclude,
-        
+
         [ScriptBlock]
         $Where = {$true},
 
@@ -44,40 +44,40 @@ function Show-AcmCertificate
 
     $_view_definition = @{
         Association = @(
-            'CertificateId', 'CommonName', 'Type', 'AssociatedResource'
+            'CertificateId', 'DomainName', 'Type', 'AssociatedResource'
+        )
+        X509 = @(
+            'CertificateId', 'Subject', 'Issuer', 'Serial', 'KeyAlgorithm', 'SignatureAlgorithm',
+            'NotBefore', 'NotAfter'
         )
         Expiry = @(
-            'CertificateId', 'CommonName', 'Type', 'Renewable', 
+            'CertificateId', 'DomainName', 'Type', 'Renewable',
             'IssuedAt', 'ImportedAt', 'NotBefore', 'NotAfter', 'DaysToExpiry'
         )
         General = @(
-            'CertificateId', 'CommonName', 'SubjectAlternativeNames', 
+            'CertificateId', 'DomainName', 'SubjectAlternativeNames',
             'Type', 'InUse', 'Renewable', 'Exportable', 'Status', 'ExpiryDate'
         )
         Validation = @(
-            'CertificateId', 'CommonName', 'Type', 'Method', 'Challenge', 'Status'
+            'CertificateId', 'DomainName',
+            'ValidationMethod', 'ValidationDomain', 'ValidationChallenge', 'ValidationStatus'
         )
     }
 
     $_select_definition = @{
         AssociatedResource = {
-            $_cert_detail_lookup[$_.CertificateArn].InUseBy ?? $_dash
+            $_all_association = @($_cert_detail_lookup[$_.CertificateArn]) + @($_api_domain_lookup)
+            $_all_association ?? $_dash
         }
         CertificateId = {
             $_.CertificateArn -split '/' | Select-Object -Last 1
         }
-        Challenge = {
-
-        }
-        CommonName = {
-            $_cert_detail = $_cert_detail_lookup[$_.CertificateArn]
-            $_cn          = ($_cert_detail.Subject -split ',') | Where-Object {$_ -like 'CN=*'}
-            $_cn_value    = $_cn -split '=' | Select-Object -Last 1 
-            $_cn_value
-        }
         DaysToExpiry = {
             $_days = ($_.NotAfter - $_now).Days
             New-NumberInfo $_days
+        }
+        DomainName = {
+            $_.DomainName
         }
         ExpiryDate = {
             $_.NotAfter ?? $_dash
@@ -96,8 +96,11 @@ function Show-AcmCertificate
         IssuedAt = {
             $_.IssuedAt ?? $_dash
         }
-        Method = {
-
+        Issuer = {
+            $_cert_detail_lookup[$_.CertificateArn].Issuer
+        }
+        KeyAlgorithm = {
+            $_cert_detail_lookup[$_.CertificateArn].KeyAlgorithm
         }
         NotAfter = {
             $_.NotAfter ?? $_dash
@@ -112,15 +115,73 @@ function Show-AcmCertificate
             $_desc = $_.RenewalEligibility
             New-Checkbox -PlainText:$_plain_text -Description $_desc ($_desc -eq 'ELIGIBLE')
         }
+        Serial = {
+            $_cert_detail_lookup[$_.CertificateArn].Serial
+        }
+        SignatureAlgorithm = {
+            $_cert_detail_lookup[$_.CertificateArn].SignatureAlgorithm
+        }
         Status = {
             $_status = $_.Status
             New-Checkbox -PlainText:$_plain_text -Description $_status ($_status -eq 'ISSUED')
+        }
+        Subject = {
+            $_cert_detail_lookup[$_.CertificateArn].Subject
         }
         SubjectAlternativeNames = {
             $_.SubjectAlternativeNameSummaries
         }
         Type = {
             $_.Type
+        }
+        ValidationChallenge = {
+            (
+                $_cert_detail_lookup[$_.CertificateArn] |
+                Select-Object -ExpandProperty DomainValidationOptions | Sort-Object DomainName | ForEach-Object {
+                    $_validation = $_
+                    switch ($_validation.ValidationMethod)
+                    {
+                        'DNS' {
+                            $_cname_name  = $_validation.ResourceRecord.Name
+                            $_cname_value = $_validation.ResourceRecord.Value
+                            "$($_cname_name) = $($_cname_value)"
+                        }
+                        'Email' {
+                            $_email_list = $_.ValidationEmails
+                            $_additional = $_email_list.Count - 1
+                            $_email_list.Count -gt 1 `
+                                ? "$($_email_list[0]) [+$($_additional) more]" `
+                                : "$($_email_list[0])"
+                        }
+                    }
+                }
+            ) ?? $_dash
+        }
+        ValidationDomain = {
+            (
+                $_cert_detail_lookup[$_.CertificateArn] |
+                Select-Object -ExpandProperty DomainValidationOptions | Sort-Object DomainName | ForEach-Object {
+                    $_.ValidationDomain
+                }
+            ) ?? $_dash
+        }
+        ValidationMethod = {
+            (
+                $_cert_detail_lookup[$_.CertificateArn] |
+                Select-Object -ExpandProperty DomainValidationOptions | Sort-Object DomainName | ForEach-Object {
+                    $_.ValidationMethod
+                }
+            ) ?? $_dash
+        }
+        ValidationStatus = {
+            (
+                $_cert_detail_lookup[$_.CertificateArn] |
+                Select-Object -ExpandProperty DomainValidationOptions | Sort-Object DomainName | ForEach-Object {
+                    $_status  = $_.ValidationStatus
+                    $_checked = $_status -eq 'SUCCESS'
+                    New-Checkbox -PlainText:$_plain_text -Description $_status $_checked
+                }
+            ) ?? $_dash
         }
     }
 
@@ -133,17 +194,34 @@ function Show-AcmCertificate
         if (-not $_cert_list) { return }
 
         # Fetch certificates details.
-        Write-Message -Progress $_cmdlet_name 'Fetching Certificate details.'
-        $_cert_detail_lookup = `
-            $_cert_list | Get-ACMCertificateDetail -Verbose:$false | Group-Object -AsHashTable CertificateArn 
-        
+        if ($_view -in @('Association', 'Expiry', 'Validation', 'X509')) {
+            Write-Message -Progress $_cmdlet_name 'Fetching Certificate details.'
+            $_cert_detail_lookup = `
+                $_cert_list | Get-ACMCertificateDetail -Verbose:$false | Group-Object -AsHashTable CertificateArn
+        }
+
+        # Fetch API domains
+        if ($_view -in @('Association')) {
+            Write-Message -Progress $_cmdlet_name 'Fetching API Domains.'
+            $_api_domain_lookup = @{}
+            Get-AG2DomainNameList -Verbose:$false | ForEach-Object {
+                foreach ($_config in $_.DomainNameConfigurations)
+                {
+                    if ($_api_domain_lookup.ContainsKey($_config.CertificateArn)) {
+                        $_api_domain_lookup[$_config.CertificateArn] += $_.DomainNameArn
+                    } else {
+                        $_api_domain_lookup[$_config.CertificateArn] = @($_.DomainNameArn)
+                    }
+                }
+            }
+        }
     }
     catch {
         # Remove caught exception emitted into $Error list.
         Pop-ErrorRecord $_
 
         # Re-throw caught exception.
-        $PSCmdlet.ThrowTerminatingError($_)  
+        $PSCmdlet.ThrowTerminatingError($_)
     }
 
     # Apply default sort order.
@@ -174,7 +252,7 @@ function Show-AcmCertificate
         if ($global:EnableHtmlOutput) {
             $_output | Format-Html -GroupBy $_group_by | Remove-PSStyle
         } else {
-            $_align_left  = @('InUse', 'Renewable', 'Exportable')
+            $_align_left  = @('InUse', 'Renewable', 'Exportable', 'Status', 'ValidationStatus')
             $_align_right = @('RequestedAt', 'IssuedAt', 'ImportedAt', 'NotBefore', 'NotAfter')
             $_output | Format-Column `
                 -AlignLeft $_align_left `

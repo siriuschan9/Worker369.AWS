@@ -55,6 +55,7 @@ PowerShellVersion = '7.2'
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
     'Worker369.Utility',
+    'AWS.Tools.APIGatewayV2',
     'AWS.Tools.Account',
     'AWS.Tools.CertificateManager',
     'AWS.Tools.Common',
@@ -104,6 +105,11 @@ FunctionsToExport = @(
     'Get-ResourceString',                                                   # Consider to remove if released.
     'Invoke-AwsApi',                                                        # Handles rate limiting.
     'New-TagSpecification',                                                 # Consider to remove if released.
+
+    # ---------------------------------------------------------------------------------------------------------------- #
+    # ACM
+    # ---------------------------------------------------------------------------------------------------------------- #
+    'Show-AcmCertificate'               # acm_cert_show
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # AWS Organization
