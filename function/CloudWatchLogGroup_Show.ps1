@@ -1,17 +1,28 @@
+using namespace Worker369.AWS
+
 function Show-CloudWatchLogGroup
 {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'All')]
     [Alias('cwlg_show')]
     param (
+        [Parameter(ParameterSetName = 'LogGroupIdentifier')]
         [string]
-        $LogGroupNamePattern = '*',
+        $LogGroupIdentifier,
+
+        [Parameter(ParameterSetName = 'LogGroupNamePattern')]
+        [string]
+        $LogGroupNamePattern,
+
+        [Parameter(ParameterSetName = 'LogGroupNamePrefix')]
+        [string]
+        $LogGroupNamePrefix,
 
         [Parameter(Position = 0)]
-        [ValidateSet('Default', 'Subscription')]
+        [ValidateSet('Encryption', 'General', 'Subscription')]
         [string]
-        $View = 'Subscription',
+        $View = 'General',
 
-        [ValidateSet($null)]
+        [ValidateSet($null, 'Encrypted', 'DeletionProtection', 'LogClass', 'Retention')]
         [string]
         $GroupBy = $null,
 
@@ -35,7 +46,9 @@ function Show-CloudWatchLogGroup
     )
 
     # Use snake_case.
-    $_lg_name_pattern  = $LogGroupNamePattern
+    $_identifier       = $LogGroupIdentifier
+    $_pattern          = $LogGroupNamePattern
+    $_prefix           = $LogGroupNamePrefix
     $_view             = $View
     $_group_by         = $GroupBy
     $_sort             = $Sort
@@ -48,14 +61,31 @@ function Show-CloudWatchLogGroup
     $_cmdlet_name = $PSCmdlet.MyInvocation.MyCommand.Name
 
     $_view_definition = @{
+        Encryption = @(
+            'LogGroupName', 'KmsKeyId'
+        )
+        General = @(
+            'LogGroupName', 'LogClass', 'DeletionProtection', 'Encrypted',
+            'CreationTime', 'StoredBytes', 'Retention'
+        )
         Subscription = @(
             'LogGroupName', 'FilterName', 'FilterPattern', 'DestinationArn', 'LastIngestionTime'
         )
     }
 
     $_select_definition = @{
-        LogGroupName = {
-            $_.LogGroupName
+        CreationTime = {
+            $_.CreationTime
+        }
+        DeletionProtection = {
+            New-Checkbox -PlainText:$_plain_text $_.DeletionProtectionEnabled
+        }
+        DestinationArn = {
+            $_subscription_lookup[$_.LogGroupName] | Select-Object -ExpandProperty DestinationArn
+        }
+        Encrypted = {
+            $_encrypted = $_.KmsKeyId -as [bool]
+            New-Checkbox -PlainText:$_plain_text $_encrypted
         }
         FilterName = {
             $_subscription_lookup[$_.LogGroupName] | Select-Object -ExpandProperty FilterName
@@ -63,59 +93,96 @@ function Show-CloudWatchLogGroup
         FilterPattern = {
             $_subscription_lookup[$_.LogGroupName] | Select-Object -ExpandProperty FilterPattern
         }
-        DestinationArn = {
-            $_subscription_lookup[$_.LogGroupName] | Select-Object -ExpandProperty DestinationArn
+        KmsKeyId = {
+            $_.KmsKeyId
+        }
+        LogClass = {
+            $_.LogGroupClass
+        }
+        LogGroupName = {
+            $_.LogGroupName
         }
         LastIngestionTime = {
             $_last_ingestion_time_lookup[$_.LogGroupName]
+        }
+        MetricFilters = {
+            $_.MetricFilterCount
+        }
+        Retention = {
+            [LogGroupRetention]::FindValue(($_.RetentionInDays ?? -1))
+        }
+        StoredBytes = {
+            New-ByteInfo ($_.StoredBytes ?? 0)
         }
     }
 
     try {
         Write-Message -Progress $_cmdlet_name 'Fetching Log Groups.'
-        $_log_group_list = `
-            Get-CWLLogGroup -Verbose:$false -LogGroupNamePattern $_lg_name_pattern |
-            Where-Object {$_.LogGroupClass -eq 'STANDARD'}
 
-        Write-Message -Progress $_cmdlet_name 'Fetching Subscription Filters.'
-        $_subscription_lookup = @{}
-
-        foreach ($_log_group in $_log_group_list)
+        switch ($PSCmdlet.ParameterSetName)
         {
-            while ($true)
-            {
-                try {
-                    $_subscription_lookup[$_log_group.LogGroupName] = `
-                    Get-CWLSubscriptionFilter -LogGroupName $_log_group.LogGroupName | `
-                    Sort-Object FilterName | `
-                    Select-Object FilterName, FilterPattern, DestinationArn
-
-                    break
+            'LogGroupNamePattern' {
+                $_log_group_list = Get-CWLLogGroup -Verbose:$false -LogGroupNamePattern $_pattern | ForEach-Object {
+                    Get-CWLLogGroup -Verbose:$false -LogGroupIdentifier $_.LogGroupName
                 }
-                catch {
-                    $_is_throttle = `
-                        $_.Exception.Message -match 'Throttle|Rate exceeded|TooManyRequests|RequestLimitExceeded'
-                    if ($_is_throttle) {
-                        Write-Host $_.Exception.Message
-                        Start-Sleep -Seconds 1.5
-                    } else {
-                        Write-Host $_.Exception.Message
-                        throw
+            }
+            'LogGroupNamePrefix' {
+                $_log_group_list = Get-CWLLogGroup -Verbose:$false -LogGroupNamePrefix $_prefix
+            }
+            'LogGroupIdentifier' {
+                $_log_group_list = Get-CWLLogGroup -Verbose:$false -LogGroupIdentifier $_identifier
+            }
+            default {
+                $_log_group_list = Get-CWLLogGroup -Verbose:$false
+            }
+        }
+        # Exit early if there are no log groups to show.
+        if (-not $_log_group_list) { return }
+
+        if ($_view -in @('Subscription'))
+        {
+            Write-Message -Progress $_cmdlet_name 'Fetching Subscription Filters.'
+            $_subscription_lookup = @{}
+            $_standard_list       = $_log_group_list | Where-Object {$_.LogGroupClass -eq 'STANDARD'}
+            foreach ($_log_group in $_standard_list)
+            {
+                while ($true)
+                {
+                    try {
+                        $_subscription_lookup[$_log_group.LogGroupName] = `
+                        Get-CWLSubscriptionFilter -LogGroupName $_log_group.LogGroupName | `
+                        Sort-Object FilterName | `
+                        Select-Object FilterName, FilterPattern, DestinationArn
+                        break
+                    }
+                    catch {
+                        $_is_throttle = `
+                            $_.Exception.Message -match 'Throttle|Rate exceeded|TooManyRequests|RequestLimitExceeded'
+                        if ($_is_throttle) {
+                            Write-Host $_.Exception.Message
+                            Start-Sleep -Seconds 1.5
+                        } else {
+                            Write-Host $_.Exception.Message
+                            throw
+                        }
                     }
                 }
             }
         }
 
-        Write-Message -Progress $_cmdlet_name 'Fetching Log Group Last Ingestion Time.'
-        $_last_ingestion_time_lookup = @{}
-        foreach ($_log_group in $_log_group_list)
+        if ($_view -in @('Subscription'))
         {
-            $_last_ingestion_time_lookup[$_log_group.LogGroupName] = `
-                Get-CWLLogStream $_log_group.LogGroupName `
-                    -OrderBy LastEventTime `
-                    -Descending $true `
-                    -NoAutoIteration |
-                Sort-Object -Descending LastIngestionTime | Select-Object -First 1 -ExpandProperty LastIngestionTime
+            Write-Message -Progress $_cmdlet_name 'Fetching Log Group Last Ingestion Time.'
+            $_last_ingestion_time_lookup = @{}
+            foreach ($_log_group in $_log_group_list)
+            {
+                $_last_ingestion_time_lookup[$_log_group.LogGroupName] = `
+                    Get-CWLLogStream $_log_group.LogGroupName `
+                        -OrderBy LastEventTime `
+                        -Descending $true `
+                        -NoAutoIteration |
+                    Sort-Object -Descending LastIngestionTime | Select-Object -First 1 -ExpandProperty LastIngestionTime
+            }
         }
     }
     catch {
@@ -137,16 +204,26 @@ function Show-CloudWatchLogGroup
 
     # Generate output after sorting and exclusion.
     $_output = $_log_group_list `
-        | Select-Object $_select_list | Sort-Object $_sort_list | Select-Object $_project_list | Where-Object $_where
+        | Select-Object $_select_list `
+        | Sort-Object   $_sort_list `
+        | Select-Object $_project_list `
+        | Where-Object  $_where
 
-    # Print out the output. If -PassThru, put the objects in the pipeline.
-    if ($_pass_thru) {
-        $_output
-    } else {
-        if ($global:EnableHtmlOutput) {
-            $_output | Format-Html -GroupBy $_group_by | Remove-PSStyle
-        } else {
-            $_output | Format-Column -GroupBy $_group_by -PlainText:$_plain_text -NoRowSeparator:$_no_row_separator
-        }
+    # If -PassThru, put the objects in the pipeline.
+    if ($_pass_thru) {$_output; return }
+
+    # If EnableHtmlOutput is set, output html markup.
+    if ($global:EnableHtmlOutput) {
+        $_output | Format-Html -GroupBy $_group_by | Remove-PSStyle
+        return
     }
+    # Print out the output to the terminal.
+    $_align_left  = @()
+    $_align_right = @('Retention')
+    $_output | Format-Column `
+        -AlignLeft $_align_left `
+        -AlignRight $_align_right `
+        -GroupBy $_group_by `
+        -PlainText:$_plain_text `
+        -NoRowSeparator:$_no_row_separator
 }
