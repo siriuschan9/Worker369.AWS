@@ -8,7 +8,6 @@ function Invoke-AwsApi
     )
 
     $_command = $Command
-    
     $_base    = 2
     $_attempt = 0
 
