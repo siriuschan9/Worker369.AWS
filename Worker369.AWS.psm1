@@ -71,6 +71,7 @@ Export-ModuleMember -Alias @(
     'iam_policy_find',                  # Find-IamPolicy
     'iam_policy_read',                  # Read-IamPolicyDocument
     'iam_policy_cat',                   # Show-IamPolicyContent
+    'iam_policy_cache_update',          # Update-IamPolicyCache
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # Identity Center
@@ -282,6 +283,11 @@ $IamPolicyCache_Local | Out-Null
 $IamPolicyCache_AWS   | Out-Null
 Export-ModuleMember -Variable 'IamPolicyCache_Local'
 Export-ModuleMember -Variable 'IamPolicyCache_AWS'
+
+# Cache for CloudWatch Metrics
+[Amazon.CloudWatch.Model.Metric[]]$CloudWatchMetricCache = $null
+$CloudWatchMetricCache | Out-Null
+Export-ModuleMember -Variable 'CloudWatchMetricCache'
 
 # Pagination
 [hashtable]$NoAutoIteration = @{}

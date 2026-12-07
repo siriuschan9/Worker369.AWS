@@ -163,6 +163,7 @@ FunctionsToExport = @(
     'Find-IamPolicy',                   # iam_policy_find               # Searches policy ARNs
     'Read-IamPolicyDocument',           # iam_policy_read               # Lists policy statements in tablular column
     'Show-IamPolicyContent',            # iam_policy_cat                # Prints out the IAM policy content
+    'Update-IamPolicyCache',            # iam_policy_cache_update       # Refreshes IAM policy cache variables
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # Identity Center

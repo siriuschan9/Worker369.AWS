@@ -22,6 +22,9 @@ function Show-AcmCertificate
         $Where = {$true},
 
         [switch]
+        $PassThru,
+
+        [switch]
         $PlainText,
 
         [switch]
@@ -34,6 +37,7 @@ function Show-AcmCertificate
     $_sort             = $Sort
     $_exclude          = $Exclude
     $_where            = $Where
+    $_pass_thru        = $PassThru.IsPresent
     $_plain_text       = $PlainText.IsPresent
     $_no_row_separator = $NoRowSeparator.IsPresent
 
