@@ -41,8 +41,6 @@ function Show-CloudWatchMetric
     $_refresh_cache    = $RefreshCache.IsPresent
     $_namespace        = $Namespace
     $_view             = $View
-    $_custom_view      = $CustomView
-    $_filter           = $Filter
     $_group_by         = $GroupBy
     $_sort             = $Sort
     $_exclude          = $Exclude
@@ -109,7 +107,7 @@ function Show-CloudWatchMetric
         $_sort = @(1) # => Sort by MetricName
     }
 
-    $_select_definition = @{'MetricName' = {$_.MetricName}}
+    $_select_definition = @{'Namespace' = {$_.Namespace}; 'MetricName' = {$_.MetricName}}
     $_default_view      = @('MetricName')
 
     foreach ($_dimension in $_dimension_name_list) {

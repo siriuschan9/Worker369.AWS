@@ -108,7 +108,7 @@ function Get-QueryDefinition
     $_project_list  = [List[Object]]::new()
 
     # Get a list of projectable names (minus the group name). The exclude indexes are based on this list.
-    $_project_names = $_select_names | Where-Object { $_ -ne $_group_by }
+    [string[]]$_project_names = $_select_names | Where-Object { $_ -ne $_group_by }
 
     # Add the group property to the project list first.
     if (-not [string]::IsNullOrEmpty($_group_by) -and $_group_by -in $_select_names)
