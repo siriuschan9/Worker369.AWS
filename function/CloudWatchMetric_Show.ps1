@@ -7,6 +7,7 @@ function Show-CloudWatchMetric
         [switch]
         $RefreshCache,
 
+        [Parameter(Mandatory)]
         [string]
         $Namespace,
 
@@ -55,13 +56,14 @@ function Show-CloudWatchMetric
 
     try {
         if (-not (Get-Variable -Scope Global -ErrorAction SilentlyContinue 'CloudWatchMetricCache')) {
-            New-Variable -Scope Global -Name 'CloudWatchMetricCache' -Value $null
+            New-Variable -Scope Global -Name 'CloudWatchMetricCache' -Value @{}
         }
+        $_acct_id = Get-STSCallerIdentity -Verbose:$false | Select-Object -ExpandProperty Account
         $_cache = [ref]$global:CloudWatchMetricCache
 
-        if ($_refresh_cache -or -not $_cache.Value) {
+        if ($_refresh_cache -or -not $_cache.Value["$_acct_id"]) {
             Write-Message -Progress $_cmdlet_name 'Downloading metrics.'
-            $_cache.Value = Get-CWMetricList -Verbose:$false
+            $_cache.Value["$_acct_id"] = (Get-CWMetricList -Verbose:$false) -as [Amazon.CloudWatch.Model.Metric[]]
         }
     }
     catch {
@@ -73,9 +75,9 @@ function Show-CloudWatchMetric
     }
 
     # If there are no metrics to show, exit early.
-    if (-not $_cache.Value) { return }
+    # if (-not $_cache.Value) { return }
 
-    $_metric_list = $_cache.Value | Where-Object Namespace -eq $_namespace | Sort-Object MetricName
+    $_metric_list = $_cache.Value["$_acct_id"] | Where-Object Namespace -eq $_namespace | Sort-Object MetricName
 
     # If there are no metrics to show, exit early.
     if (-not $_metric_list) { return }

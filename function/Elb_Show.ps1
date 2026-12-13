@@ -4,7 +4,7 @@ function Show-Elb
     [Alias('elb_show')]
     param (
         [Parameter(Position = 0)]
-        [ValidateSet('Network', 'Security')]
+        [ValidateSet('Logging', 'Network', 'Security')]
         [string]
         $View = 'Network',
 
@@ -44,6 +44,8 @@ function Show-Elb
     # For easy pick-up.
     $_cmdlet_name = $PSCmdlet.MyInvocation.MyCommand.Name
     $_dash        = $_plain_text ? '-' : "$($PSStyle.Dim)-$($PSStyle.Reset)"
+    $_dash_vended = $_plain_text ? 'VENDED: -' : "$($PSStyle.Dim)VENDED: -$($PSStyle.Reset)"
+    $_dash_s3     = $_plain_text ? 'LEGACY: -' : "$($PSStyle.Dim)LEGACY: -$($PSStyle.Reset)"
 
     # Each view defines an array of property names.
     $_view_definition = @{
@@ -54,14 +56,61 @@ function Show-Elb
         'Security' = @(
             'ElbName', 'Type', 'Scheme', 'Listener', 'SecurityGroup', 'WAF', 'DeletionProtection'
         )
+        'Logging' = @(
+            'ElbName', 'AccessLogs', 'ConnectionLogs', 'HealthCheckLogs'
+        )
     }
 
     # Hashtable for Select-Object.
     $_select_definition = @{
+        AccessLogs = {
+            $_attributes  = $_attribute_lookup[$_.LoadBalancerArn] | Where-Object Key -like 'access_logs.s3.*'
+            $_enabled     = ($_attributes | Where-Object Key -eq 'access_logs.s3.enabled').Value
+            $_bucket      = ($_attributes | Where-Object Key -eq 'access_logs.s3.bucket').Value
+            $_prefix      = ($_attributes | Where-Object Key -eq 'access_logs.s3.prefix').Value
+
+            $_prefix  = $_prefix -eq '' ? '/' : $_prefix
+            $_checked = $_enabled -eq 'true'
+            $_desc    = $_checked ? "LEGACY: s3://$($_bucket)$($_prefix)" : $_dash_s3
+            New-Checkbox -PlainText:$_plain_text -Description $_desc $_checked
+
+            $_type   = $_.Type -eq 'application' ? 'ALB_ACCESS_LOGS' : 'NLB_ACCESS_LOGS'
+            $_vended = $_vended_lookup["$($_.LoadBalancerArn),$($_type)"]
+            if ($_vended) {
+                $_dst_type = $_vended.DeliveryDestinationType
+                $_dst_name = ($_vended.DestinationResourceArn -split ':')[-1]
+                $_vended_desc = "VENDED: $($_dst_type):$($_dst_name)"
+                New-Checkbox -PlainText:$_plain_text -Description $_vended_desc $true
+            } else {
+                New-Checkbox -PlainText:$_plain_text -Description $_dash_vended $false
+            }
+        }
         AvailabilityZone = {
             $_eni_lookup[$_.EniDescription] |
             Sort-Object AvailabilityZone, NetworkInterfaceId |
             Select-Object -ExpandProperty AvailabilityZone
+        }
+        ConnectionLogs = {
+            $_attributes  = $_attribute_lookup[$_.LoadBalancerArn] | Where-Object Key -like 'connection_logs.s3.*'
+            $_enabled     = ($_attributes | Where-Object Key -eq 'connection_logs.s3.enabled').Value
+            $_bucket      = ($_attributes | Where-Object Key -eq 'connection_logs.s3.bucket').Value
+            $_prefix      = ($_attributes | Where-Object Key -eq 'connection_logs.s3.prefix').Value
+
+            $_prefix  = $_prefix -eq '' ? '/' : $_prefix
+            $_checked = $_enabled -eq 'true'
+            $_desc    = $_checked ? "LEGACY: s3://$($_bucket)$($_prefix)" : $_dash_s3
+            New-Checkbox -PlainText:$_plain_text -Description $_desc $_checked
+
+            $_type   = $_.Type -eq 'application' ? 'ALB_CONNECTION_LOGS' : 'NLB_CONNECTION_LOGS'
+            $_vended = $_vended_lookup["$($_.LoadBalancerArn),$($_type)"]
+            if ($_vended) {
+                $_dst_type = $_vended.DeliveryDestinationType
+                $_dst_name = ($_vended.DestinationResourceArn -split ':')[-1]
+                $_vended_desc = "VENDED: $($_dst_type):$($_dst_name)"
+                New-Checkbox -PlainText:$_plain_text -Description $_vended_desc $true
+            } else {
+                New-Checkbox -PlainText:$_plain_text -Description $_dash_vended $false
+            }
         }
         DeletionProtection = {
             $_value = $_attribute_lookup[$_.LoadBalancerArn] |
@@ -77,6 +126,28 @@ function Show-Elb
         }
         ElbName = {
             $_.LoadBalancerName
+        }
+        HealthCheckLogs = {
+            $_attributes  = $_attribute_lookup[$_.LoadBalancerArn] | Where-Object Key -like 'health_check_logs.s3.*'
+            $_enabled     = ($_attributes | Where-Object Key -eq 'health_logs.s3.enabled').Value -as [bool]
+            $_bucket      = ($_attributes | Where-Object Key -eq 'health_logs.s3.bucket').Value
+            $_prefix      = ($_attributes | Where-Object Key -eq 'health_logs.s3.prefix').Value
+
+            $_prefix  = $_prefix -eq '' ? '/' : $_prefix
+            $_checked = $_enabled -eq 'true'
+            $_desc    = $_checked ? "s3://$($_bucket)$($_prefix)" : $_dash_s3
+            New-Checkbox -PlainText:$_plain_text -Description $_desc $_checked
+
+            $_type   = $_.Type -eq 'application' ? 'ALB_HEALTH_CHECK_LOGS' : 'NLB_HEALTH_CHECK_LOGS'
+            $_vended = $_vended_lookup["$($_.LoadBalancerArn),$($_type)"]
+            if ($_vended) {
+                $_dst_type = $_vended.DeliveryDestinationType
+                $_dst_name = ($_vended.DestinationResourceArn -split ':')[-1]
+                $_vended_desc = "VENDED: $($_dst_type):$($_dst_name)"
+                New-Checkbox -PlainText:$_plain_text -Description $_vended_desc $true
+            } else {
+                New-Checkbox -PlainText:$_plain_text -Description $_dash_vended $false
+            }
         }
         Ipv6Address = {
             $_eni_lookup[$_.EniDescription] |
@@ -173,7 +244,8 @@ function Show-Elb
             Values = $_elb_list.EniDescription
         } | Group-Object -AsHashTable Description
 
-        if ($_view -in @('Security'))
+        # Fetch ELB attributes.
+        if ($_view -in @('Security', 'Logging'))
         {
             # Fetch ELB attributes.
             Write-Message -Progress $_cmdlet_name 'Fetching ELB attributes.'
@@ -182,6 +254,47 @@ function Show-Elb
                 $_attribute_lookup[$_.LoadBalancerArn] = `
                     Get-ELB2LoadBalancerAttribute -Verbose:$false $_.LoadBalancerArn
             }
+
+            # Fetch Vended Logs.
+            Write-Message -Progress $_cmdlet_name 'Fetching vended logs.'
+            $_delivery_src_list = @(Find-CWLDeliverySource -Verbose:$false)
+            $_delivery_list     = @(Find-CWLDelivery -Verbose:$false)
+            $_delivery_dst_list = @(Find-CWLDeliveryDestination -Verbose:$false)
+
+            $_vended_lookup = @{}
+            $_vended_list = $_delivery_src_list `
+                | InnerJoin-Object $_delivery_list `
+                    -Using {($Left.Arn -split ':')[-1] -eq $Right.DeliverySourceName} `
+                | Select-Object `
+                    @{N = 'DeliverySourceArns'; E = {$_.ResourceArns}},
+                    LogType,
+                    DeliverySourceName,
+                    DeliveryDestinationArn `
+                | InnerJoin-Object $_delivery_dst_list `
+                    -Using {($Left.DeliveryDestinationArn -split ':')[-1] -eq $Right.Name} `
+                | Select-Object `
+                    DeliverySourceArns,
+                    DeliverySourceName,
+                    LogType,
+                    DeliveryDestinationArn,
+                    DeliveryDestinationType,
+                    @{N = 'DestinationResourceArn'; E= {$_.DeliveryDestinationConfiguration.DestinationResourceArn}}
+
+            foreach ($_vended in $_vended_list) {
+                foreach ($_src in $_vended.DeliverySourceArns) {
+                    if (-not $_vended_lookup["$($_src),$($_vended.LogType)"]) {
+                        $_vended_lookup["$($_src),$($_vended.LogType)"] = @()
+                    }
+                    $_vended_lookup["$($_src),$($_vended.LogType)"] += [PSCustomObject]@{
+                        DestinationResourceArn  = $_vended.DestinationResourceArn
+                        DeliveryDestinationType = $_vended.DeliveryDestinationType
+                    }
+                }
+            }
+        }
+
+        if ($_view -in @('Security'))
+        {
             # Fetch ELB Listeners.
             Write-Message -Progress $_cmdlet_name 'Fetching ELB listeners.'
             $_listener_lookup = @{}
@@ -196,7 +309,7 @@ function Show-Elb
                 $_elb = $_
                 $_waf_lookup[$_.LoadBalancerArn] = Invoke-AwsApi {
                     Get-WAF2WebACLForResource -Verbose:$false $_elb.LoadBalancerArn
-                }  
+                }
             }
             # Fetch security groups.
             Write-Message -Progress $_cmdlet_name 'Fetching security groups.'
@@ -239,7 +352,7 @@ function Show-Elb
         return
     }
     # Print out the output to the terminal.
-    $_align_left  = @('WAF', 'DeletionProtection')
+    $_align_left  = @('WAF', 'DeletionProtection', 'AccessLogs', 'ConnectionLogs', 'HealthCheckLogs')
     $_align_right = @()
     $_output | Format-Column `
         -AlignLeft $_align_left `

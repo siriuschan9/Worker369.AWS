@@ -46,7 +46,10 @@ Export-ModuleMember -Alias @(
     # ---------------------------------------------------------------------------------------------------------------- #
     'alarm_ec2_cpu',                    # New-Ec2CpuAlarm
     'alarm_ec2_status',                 # New-Ec2StatusAlarm
-    'cwlg_show',                        # Show-CloudWatchLogGroup
+    'cw_lg_show',                       # Show-CloudWatchLogGroup
+    'cw_ns_show',                       # Show-CloudWatchNamespace
+    'cw_metric_show',                   # Show-CloudWatchMetric
+    'cw_metric_cache_update',           # Update-CloudWatchMetricCache
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # EC2
@@ -285,7 +288,7 @@ Export-ModuleMember -Variable 'IamPolicyCache_Local'
 Export-ModuleMember -Variable 'IamPolicyCache_AWS'
 
 # Cache for CloudWatch Metrics
-[Amazon.CloudWatch.Model.Metric[]]$CloudWatchMetricCache = $null
+$CloudWatchMetricCache = @{}
 $CloudWatchMetricCache | Out-Null
 Export-ModuleMember -Variable 'CloudWatchMetricCache'
 

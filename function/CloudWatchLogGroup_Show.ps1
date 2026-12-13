@@ -3,7 +3,7 @@ using namespace Worker369.AWS
 function Show-CloudWatchLogGroup
 {
     [CmdletBinding(DefaultParameterSetName = 'All')]
-    [Alias('cwlg_show')]
+    [Alias('cw_lg_show')]
     param (
         [Parameter(ParameterSetName = 'LogGroupIdentifier')]
         [string]

@@ -54,6 +54,7 @@ PowerShellVersion = '7.2'
 
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
+    'JoinModule',
     'Worker369.Utility',
     'AWS.Tools.APIGatewayV2',
     'AWS.Tools.Account',
@@ -129,7 +130,10 @@ FunctionsToExport = @(
     # ---------------------------------------------------------------------------------------------------------------- #
     # CloudWatch
     # ---------------------------------------------------------------------------------------------------------------- #
-    'Show-CloudWatchLogGroup',          # cwlg_show
+    'Show-CloudWatchLogGroup',          # cw_lg_show
+    'Show-CloudWatchNamespace',         # cw_ns_show
+    'Show-CloudWatchMetric',            # cw_metric_show
+    'Update-CloudWatchMetricCache',     # cw_metric_cache_update
     'New-Ec2CpuAlarm',                  # alarm_ec2_cpu
     'New-Ec2StatusAlarm',               # alarm_ec2_status
 
