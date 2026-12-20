@@ -1,12 +1,17 @@
 $_cmd_lookup = @{
     InstanceId = @(
-        'Start-Ec2', 'Stop-Ec2',
+        'Rename-Ec2',
+        'Start-Ec2',
+        'Stop-Ec2',
         'Get-Ec2SystemLog',
-        'New-Ec2CpuAlarm', 'New-Ec2StatusAlarm',
+        'New-Ec2CpuAlarm',
+        'New-Ec2StatusAlarm',
         'Disable-EbsDeleteOnTermination'
     )
     InstanceName = @(
-        'Start-Ec2', 'Stop-Ec2',
+        'Rename-Ec2',
+        'Start-Ec2',
+        'Stop-Ec2',
         'Get-Ec2SystemLog',
         'Disable-EbsDeleteOnTermination'
     )

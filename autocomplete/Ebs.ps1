@@ -1,9 +1,9 @@
 $_cmd_lookup = @{
     VolumeId = @(
-        'Disable-EbsDeleteOnTermination'
+        'Rename-Ebs', 'Disable-EbsDeleteOnTermination'
     )
     VolumeName = @(
-        'Disable-EbsDeleteOnTermination'
+        'Rename-Ebs', 'Disable-EbsDeleteOnTermination'
     )
 }
 

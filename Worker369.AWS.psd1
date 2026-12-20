@@ -138,14 +138,21 @@ FunctionsToExport = @(
     'New-Ec2StatusAlarm',               # alarm_ec2_status
 
     # ---------------------------------------------------------------------------------------------------------------- #
+    # EBS
+    # ---------------------------------------------------------------------------------------------------------------- #
+    'Show-Ebs',                         # ebs_show
+    'Rename-Ebs',                       # ebs_rn
+    'Disable-EbsDeleteOnTermination',   # ebs_dot_dis
+    'Enable-EbsDeleteOnTermination',    # ebs_dot_en
+
+    # ---------------------------------------------------------------------------------------------------------------- #
     # EC2
     # ---------------------------------------------------------------------------------------------------------------- #
     'Show-Ec2',                         # ec2_show
+    'Rename-Ec2',                       # ec2_rn
     'Start-Ec2',                        # ec2_start
     'Stop-Ec2',                         # ec2_stop
     'Get-Ec2SystemLog',                 # ec2_console
-    'Disable-EbsDeleteOnTermination',   # ebs_dot_dis
-    'Enable-EbsDeleteOnTermination',    # ebs_dot_en
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # Elastic Load Balancing
@@ -293,6 +300,7 @@ FunctionsToExport = @(
     'Show-SsmFleet',                    # ssm_fleet_show
     'Invoke-SsmShellCommand',           # ssm_sh
     'Invoke-SsmPowerShellCommand',      # ssm_pwsh
+    'Open-SsmLocalForwarding',          # ssm_fwd
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # Subnet

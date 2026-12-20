@@ -52,14 +52,21 @@ Export-ModuleMember -Alias @(
     'cw_metric_cache_update',           # Update-CloudWatchMetricCache
 
     # ---------------------------------------------------------------------------------------------------------------- #
+    # EBS
+    # ---------------------------------------------------------------------------------------------------------------- #
+    'ebs_show',                         # Show-Ebs
+    'ebs_rn',                           # Rename-Ebs
+    'ebs_dot_en',                       # Enable-EbsDeleteOnTermination
+    'ebs_dot_dis',                      # Disable-EbsDeleteOnTermination
+
+    # ---------------------------------------------------------------------------------------------------------------- #
     # EC2
     # ---------------------------------------------------------------------------------------------------------------- #
     'ec2_show',                         # Show-Ec2
+    'ec2_rn',                           # Rename-Ec2
     'ec2_start',                        # Start-Ec2
     'ec2_stop',                         # Stop-Ec2
     'ec2_console',                      # Get-Ec2SystemLog
-    'ebs_dot_en',                       # Enable-EbsDeleteOnTermination
-    'ebs_dot_dis',                      # Disable-EbsDeleteOnTermination
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # ENI
@@ -200,6 +207,7 @@ Export-ModuleMember -Alias @(
     'ssm_fleet_show',                   # Show-SsmFleet
     'ssm_sh',                           # Invoke-SsmShellCommand
     'ssm_pwsh',                         # Invoke-SsmPowerShellCommand
+    'ssm_fwd',                          # Open-SsmLocalForwarding
 
     # ---------------------------------------------------------------------------------------------------------------- #
     # Subnet
